@@ -1,0 +1,38 @@
+test/playwright-extractor.test.mjs
+  s_da655845ce70b5::t_0896d9d8201a93 22,36,63-66
+  s_da655845ce70b5::t_84cbf9fe2070a0 28
+  s_da655845ce70b5::t_6cc8d26ba383f6 49,55
+  s_da655845ce70b5::t_19a06e2a9a0f78 1-21,23-27,29-35,37-48,50-54,56-62,67-125
+src/playwright-extractor.mjs
+  s_da655845ce70b5::t_fd8c0486b36087 803-807
+  s_da655845ce70b5::t_6cc8d26ba383f6 497-500,772,808-810,812-827
+CHANGELOG.md
+  s_da655845ce70b5::t_fd8c0486b36087 3-7
+package-lock.json
+  s_da655845ce70b5::t_fd314cbf63b1c1 3,9
+package.json
+  s_da655845ce70b5::t_bd698fbf24edc9 3
+public/assets/index-BBgmljNC.js
+  s_da655845ce70b5::t_548f2e305014f3 49
+public/index.html
+  s_da655845ce70b5::t_4225ccef4daa72 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "1f34c9358318acf6846b05dd74c0a34b164b8d36",
+  "prompts": {},
+  "logical_commit_id": "1f34c9358318acf6846b05dd74c0a34b164b8d36",
+  "sessions": {
+    "s_da655845ce70b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1427c-ef07-72d1-8211-df65aa394052",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "masongzhi <angel001ma@gmail.com>",
+      "total_additions": 185,
+      "total_deletions": 38
+    }
+  }
+}
