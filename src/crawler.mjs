@@ -108,10 +108,18 @@ function chunks(items, size) {
 export async function runCrawl({
   trigger = "manual",
   gameIds = null,
+  sourceUrls = null,
   overrides = {},
   control = null,
 } = {}) {
   const config = loadConfig(overrides);
+  const selectedGameIds = Array.isArray(gameIds) && gameIds.length
+    ? [...new Set(gameIds.map((value) => Number(value)).filter((value) => Number.isSafeInteger(value) && value > 0))]
+    : null;
+  const selectedSourceUrls = Array.isArray(sourceUrls) && sourceUrls.length
+    ? [...new Set(sourceUrls.map((value) => String(value ?? "").trim()).filter(Boolean))]
+    : null;
+  const selected = Boolean(selectedGameIds || selectedSourceUrls);
   const database = new CrawlerDatabase(config.dbPath);
   const statistics = createStatistics();
   const startedAt = nowIso();
@@ -119,7 +127,11 @@ export async function runCrawl({
   const runId = database.startRun(
     trigger,
     startedAt,
-    { ...publicConfig(config), gameIds },
+    {
+      ...publicConfig(config),
+      gameIds: selectedGameIds,
+      sourceUrls: selectedSourceUrls,
+    },
   );
   const recordTaskLog = ({
     gameId = null,
@@ -161,12 +173,13 @@ export async function runCrawl({
   recordTaskLog({
     stage: "task",
     action: "start",
-    message: gameIds
-      ? `单独采集任务已启动，游戏 ${gameIds.join("、")}`
+    message: selected
+      ? `单独采集任务已启动${selectedGameIds ? `，游戏 ${selectedGameIds.join("、")}` : ""}`
       : `采集任务已启动，将读取前 ${config.pageCount} 页`,
     details: {
       trigger,
-      gameIds,
+      gameIds: selectedGameIds,
+      sourceUrls: selectedSourceUrls,
       pageCount: config.pageCount,
       detailConcurrency: config.detailConcurrency,
       maxRetries: config.maxRetries,
@@ -194,8 +207,8 @@ export async function runCrawl({
     });
     const listContext = await createCrawlerContext(browser);
     const discovered = new Map();
-    if (gameIds) {
-      for (const gameId of gameIds) {
+    if (selectedGameIds) {
+      for (const gameId of selectedGameIds) {
         const row = database.queryOne(
           "SELECT * FROM games WHERE id = ?",
           gameId,
@@ -210,12 +223,44 @@ export async function runCrawl({
         });
       }
     }
+    if (selectedSourceUrls) {
+      for (const sourceUrl of selectedSourceUrls) {
+        const match = sourceUrl.match(/^https:\/\/www\.gamer520\.com\/(\d+)\.html$/i);
+        if (!match) throw new Error("仅允许解析 gamer520.com 数字文章页面");
+        const gameId = Number(match[1]);
+        const row = database.queryOne(
+          "SELECT * FROM games WHERE id = ?",
+          gameId,
+        );
+        discovered.set(gameId, row
+          ? {
+              id: row.id,
+              sourceUrl,
+              title: row.title,
+              tags: JSON.parse(row.tags ?? "[]"),
+              imageUrl: row.image_url,
+              hotPage: row.hot_page,
+              hotPosition: row.hot_position,
+              hotRank: row.hot_rank ?? Number.MAX_SAFE_INTEGER,
+            }
+          : {
+              id: gameId,
+              sourceUrl,
+              title: null,
+              tags: [],
+              imageUrl: null,
+              hotPage: null,
+              hotPosition: null,
+              hotRank: Number.MAX_SAFE_INTEGER,
+            });
+      }
+    }
     let listExhausted = false;
 
     try {
       for (
         let pageNumber = 1;
-        !gameIds && pageNumber <= config.pageCount;
+        !selected && pageNumber <= config.pageCount;
         pageNumber += 1
       ) {
         await control?.checkpoint();
@@ -330,9 +375,11 @@ export async function runCrawl({
       (left, right) => left.hotRank - right.hotRank,
     );
     statistics.discoveredCount = queue.length;
-    if (!gameIds) database.upsertDiscoveredGames(queue, startedAt);
+    if (!selectedGameIds || selectedSourceUrls) {
+      database.upsertDiscoveredGames(queue, startedAt);
+    }
     const rankingComplete =
-      !gameIds &&
+      !selected &&
       queue.length > 0 &&
       statistics.listPagesFailed === 0 &&
       (listExhausted || statistics.listPagesSucceeded === config.pageCount);
@@ -344,7 +391,7 @@ export async function runCrawl({
       level: "success",
       stage: "discovery",
       action: "saved",
-      message: gameIds
+      message: selected
         ? `已选定 ${queue.length} 个游戏进行单独采集`
         : `列表采集完成，共保存 ${queue.length} 个候选游戏`,
       details: {
@@ -460,7 +507,7 @@ export async function runCrawl({
           refreshState,
         );
         if (
-          !gameIds &&
+          !selected &&
           !metadataBackfillRequired &&
           isSourceTimestampCurrent(
             game.sourceUpdatedAt,
@@ -505,7 +552,7 @@ export async function runCrawl({
             },
           });
         } else {
-          game.forceMetadataRefresh = Boolean(gameIds) || metadataBackfillRequired;
+          game.forceMetadataRefresh = selected || metadataBackfillRequired;
           detailQueue.push(game);
           recordTaskLog({
             gameId: game.id,

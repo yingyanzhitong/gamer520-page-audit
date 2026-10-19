@@ -1077,6 +1077,9 @@ function queuedTaskDescription(task) {
     if (task.reason === "manual-missing-downloads") {
       return `重采无下载源 · ${task.gameIds?.length ?? 0} 个游戏`;
     }
+    if (task.sourceUrls?.length) {
+      return `单个采集 · ${task.sourceUrls[0]}`;
+    }
     return task.gameIds?.length
       ? `单独采集游戏 ${task.gameIds.join("、")}`
       : "采集全站游戏数据";
@@ -1411,6 +1414,88 @@ function SelectedGamesDialog({
   );
 }
 
+function SingleCrawlDialog({ open, onOpenChange, notify, onStarted }) {
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  function closeDialog() {
+    if (submitting) return;
+    setSourceUrl("");
+    onOpenChange(false);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    const value = sourceUrl.trim();
+    if (!value || submitting) return;
+    setSubmitting(true);
+    try {
+      const result = await api("/api/crawl/single", {
+        method: "POST",
+        body: jsonBody({ source_url: value }),
+      });
+      notify(result.message ?? "单个采集任务已启动");
+      setSourceUrl("");
+      onOpenChange(false);
+      await onStarted();
+    } catch (caught) {
+      notify(errorMessage(caught), "error");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) onOpenChange(true);
+        else closeDialog();
+      }}
+    >
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>单个采集</DialogTitle>
+          <DialogDescription>
+            输入 Gamer520 数字文章链接，只采集这一款游戏；任务会进入当前采集队列。
+          </DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={submit}>
+          <div className="space-y-2">
+            <Label htmlFor="single-crawl-source-url">Gamer520 文章链接</Label>
+            <Input
+              id="single-crawl-source-url"
+              type="url"
+              inputMode="url"
+              placeholder="https://www.gamer520.com/124195.html"
+              value={sourceUrl}
+              onChange={(event) => setSourceUrl(event.target.value)}
+              autoFocus
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              仅支持 gamer520.com/数字.html 格式。
+            </p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={closeDialog} disabled={submitting}>
+              取消
+            </Button>
+            <Button type="submit" disabled={!sourceUrl.trim() || submitting}>
+              {submitting ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : (
+                <CloudDownload className="h-4 w-4" />
+              )}
+              {submitting ? "正在提交" : "开始采集"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function syncTaskDraft(accountId, template = {}) {
   return {
     accountId,
@@ -1464,6 +1549,7 @@ function TasksPage({ notify }) {
   const [removingTaskId, setRemovingTaskId] = useState(null);
   const [selectedGamesOpen, setSelectedGamesOpen] = useState(false);
   const [scheduledGamesOpen, setScheduledGamesOpen] = useState(false);
+  const [singleCrawlOpen, setSingleCrawlOpen] = useState(false);
   const [selectedScheduleAccountId, setSelectedScheduleAccountId] =
     useState("");
   const scheduleDirtyRef = useRef(false);
@@ -1655,6 +1741,14 @@ function TasksPage({ notify }) {
           <>
             <Button
               variant="outline"
+              onClick={() => setSingleCrawlOpen(true)}
+              disabled={Boolean(submittingTask)}
+            >
+              <CloudDownload className="h-4 w-4" />
+              单个采集
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => runTask("crawl")}
               disabled={Boolean(submittingTask)}
             >
@@ -1690,6 +1784,12 @@ function TasksPage({ notify }) {
           (run) => run.taskType === "crawl" && run.status === "running",
         )}
         onViewLogs={setLogTask}
+      />
+      <SingleCrawlDialog
+        open={singleCrawlOpen}
+        onOpenChange={setSingleCrawlOpen}
+        notify={notify}
+        onStarted={load}
       />
       <TaskQueue
         tasks={schedule?.queue ?? []}

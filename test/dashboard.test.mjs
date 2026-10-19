@@ -187,6 +187,7 @@ test("管理界面直接展示下载源并使用闲鱼 API Key 保护同步操�
   let savedSchedule = null;
   let runtimeSyncTasks = null;
   let crawlTrigger = null;
+  let crawlOptions = null;
   let syncTrigger = null;
   let taskControl = null;
   let schedulerActive = false;
@@ -343,8 +344,9 @@ test("管理界面直接展示下载源并使用闲鱼 API Key 保护同步操�
           },
         };
       },
-      triggerCrawl: (trigger) => {
+      triggerCrawl: (trigger, options = {}) => {
         crawlTrigger = trigger;
+        crawlOptions = options;
         return schedulerActive
           ? {
               trigger,
@@ -1197,6 +1199,38 @@ test("管理界面直接展示下载源并使用闲鱼 API Key 保护同步操�
     assert.match(queuedCrawl.message, /已加入任务队列/);
     assert.equal(crawlTrigger, "manual");
     schedulerActive = false;
+
+    const invalidSingleCrawl = await fetch(`${baseUrl}/api/crawl/single`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "X-API-Key": "xianyu-secret",
+      },
+      body: JSON.stringify({ source_url: "https://example.com/game.html" }),
+    });
+    assert.equal(invalidSingleCrawl.status, 422);
+
+    const singleCrawl = await fetch(`${baseUrl}/api/crawl/single`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "X-API-Key": "xianyu-secret",
+      },
+      body: JSON.stringify({
+        source_url: "https://www.gamer520.com/124195.html",
+      }),
+    });
+    assert.equal(singleCrawl.status, 200);
+    const singleCrawlPayload = await singleCrawl.json();
+    assert.equal(singleCrawlPayload.gameId, 124195);
+    assert.equal(
+      singleCrawlPayload.sourceUrl,
+      "https://www.gamer520.com/124195.html",
+    );
+    assert.equal(crawlTrigger, "manual-url");
+    assert.deepEqual(crawlOptions, {
+      sourceUrls: ["https://www.gamer520.com/124195.html"],
+    });
 
     const sync = await fetch(`${baseUrl}/api/sync/run`, {
       method: "POST",

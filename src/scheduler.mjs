@@ -417,6 +417,7 @@ function triggerCrawl(reason, options = {}) {
   activeRun = runCrawl({
     trigger: reason,
     gameIds: options.gameIds ?? null,
+    sourceUrls: options.sourceUrls ?? null,
     control,
     overrides: {
       detailConcurrency: schedulerSettings.crawlConcurrency,
@@ -877,12 +878,17 @@ dashboard = await startDashboardServer(config, scheduleRuntime, {
   updateXianyuApiKey,
   triggerCrawl: (reason, options = {}) => {
     const accepted = triggerCrawl(reason, options);
-    const mode = options.gameIds?.length ? "selected" : "full";
+    const mode = options.sourceUrls?.length
+      ? "single"
+      : options.gameIds?.length
+        ? "selected"
+        : "full";
     return accepted?.queuePosition
       ? {
           active: false,
           mode,
           gameIds: options.gameIds ?? null,
+          sourceUrls: options.sourceUrls ?? null,
           queued: true,
           queueId: accepted.id,
           queuePosition: accepted.queuePosition,
@@ -891,6 +897,7 @@ dashboard = await startDashboardServer(config, scheduleRuntime, {
           active: Boolean(activeRun),
           mode,
           gameIds: options.gameIds ?? null,
+          sourceUrls: options.sourceUrls ?? null,
           queued: false,
         };
   },

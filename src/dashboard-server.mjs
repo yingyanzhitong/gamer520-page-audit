@@ -1121,6 +1121,30 @@ function taskSubmissionMessage(accepted, startedMessage) {
     : startedMessage;
 }
 
+function gamer520Article(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (
+      !/^www\.gamer520\.com$/i.test(parsed.hostname) &&
+      !/^gamer520\.com$/i.test(parsed.hostname)
+    ) {
+      return null;
+    }
+    const match = parsed.pathname.match(/^\/(\d+)\.html$/i);
+    if (!match) return null;
+    const gameId = Number(match[1]);
+    if (!Number.isSafeInteger(gameId) || gameId <= 0) return null;
+    return {
+      gameId,
+      sourceUrl: `https://www.gamer520.com/${gameId}.html`,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function startDashboardServer(
   config,
   runtimeState = () => ({}),
@@ -1581,6 +1605,7 @@ export async function startDashboardServer(
             mode: task.mode ?? null,
             accountIds: task.accountIds ?? [],
             gameIds: task.gameIds ?? [],
+            sourceUrls: task.sourceUrls ?? [],
             queuedAt: task.queuedAt ?? null,
           })),
           sync: {
@@ -1894,6 +1919,51 @@ export async function startDashboardServer(
         sendJson(response, 200, {
           success: true,
           message: taskSubmissionMessage(accepted, "手动采集任务已启动"),
+          ...accepted,
+        });
+        return;
+      }
+      if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/crawl/single"
+      ) {
+        if (
+          !requireKey(
+            request,
+            response,
+            config.xianyuApiKey,
+            "X-API-Key",
+          )
+        ) {
+          return;
+        }
+        const body = await readJsonBody(request);
+        const article = gamer520Article(
+          body.source_url ?? body.sourceUrl ?? body.url,
+        );
+        if (!article) {
+          sendError(
+            response,
+            422,
+            "请输入 gamer520.com 的数字文章链接，例如 https://www.gamer520.com/124195.html",
+          );
+          return;
+        }
+        if (!handlers.triggerCrawl) {
+          sendError(response, 503, "采集服务尚未启用");
+          return;
+        }
+        const accepted = handlers.triggerCrawl("manual-url", {
+          sourceUrls: [article.sourceUrl],
+        });
+        sendJson(response, 200, {
+          success: true,
+          gameId: article.gameId,
+          sourceUrl: article.sourceUrl,
+          message: taskSubmissionMessage(
+            accepted,
+            `游戏 ${article.gameId} 的单个采集任务已启动`,
+          ),
           ...accepted,
         });
         return;

@@ -6,6 +6,9 @@ function taskSummary(task) {
     mode: task.mode,
     accountIds: task.options.accountIds ?? [],
     gameIds: task.options.gameIds ?? [],
+    ...(task.options.sourceUrls?.length
+      ? { sourceUrls: task.options.sourceUrls }
+      : {}),
     queuedAt: task.queuedAt,
   };
 }
