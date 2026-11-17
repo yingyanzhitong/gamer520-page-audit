@@ -1,0 +1,50 @@
+src/database.mjs
+  s_130f34ab88c724::t_51f597bedbb1a0 1461,1553-1556,1581,1629
+test/playwright-extractor.test.mjs
+  s_130f34ab88c724::t_1a2c6362752685 34,41,54-58,64,73,110-154
+test/game-crawl.test.mjs
+  s_130f34ab88c724::t_1a2c6362752685 10-19
+public/assets/index-Dr9NYBW1.js
+  s_130f34ab88c724::t_7a1867e0b40d93 49
+src/utils.mjs
+  s_130f34ab88c724::t_8e0f0e5dd8c616 76-97
+src/playwright-extractor.mjs
+  s_130f34ab88c724::t_51f597bedbb1a0 6,173-179,637,770,800,840-841,849
+package.json
+  s_130f34ab88c724::t_179e369e2af5fd 3
+test/utils.test.mjs
+  s_130f34ab88c724::t_8e0f0e5dd8c616 5,11-33
+src/crawler.mjs
+  s_130f34ab88c724::t_51f597bedbb1a0 33-37,509
+public/index.html
+  s_130f34ab88c724::t_7a1867e0b40d93 15
+CHANGELOG.md
+  s_130f34ab88c724::t_091d2bd389ba37 3-8
+audit.mjs
+  s_130f34ab88c724::t_1a2c6362752685 40-47,49,224,278
+  s_130f34ab88c724::t_51f597bedbb1a0 4-5
+  s_130f34ab88c724::t_0da94b6f8bac06 38-39
+test/database.test.mjs
+  s_130f34ab88c724::t_1a2c6362752685 52-83
+package-lock.json
+  s_130f34ab88c724::t_8e800b5e26ccc6 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "30f893afb0a3c6d11450ef62d6449b82495699e9",
+  "prompts": {},
+  "logical_commit_id": "30f893afb0a3c6d11450ef62d6449b82495699e9",
+  "sessions": {
+    "s_130f34ab88c724": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e967-c657-70a3-bfc2-81cf7c0acddf",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "masongzhi <angel001ma@gmail.com>",
+      "total_additions": 270,
+      "total_deletions": 56
+    }
+  }
+}
