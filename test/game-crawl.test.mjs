@@ -7,6 +7,16 @@ import test from "node:test";
 import { startDashboardServer } from "../src/dashboard-server.mjs";
 import { CrawlerDatabase } from "../src/database.mjs";
 import { TaskQueue } from "../src/task-queue.mjs";
+import { needsMetadataBackfill } from "../src/crawler.mjs";
+
+test("有下载源但缺少解压密码时强制补采，保留虚拟机说明补采规则", () => {
+  for (const archive_password of [null, undefined, "", " \n\t"]) {
+    assert.equal(needsMetadataBackfill({}, { download_count: 1, archive_password }), true);
+  }
+  assert.equal(needsMetadataBackfill({}, { download_count: 1, archive_password: "laoquzhang.com" }), false);
+  assert.equal(needsMetadataBackfill({}, { download_count: 0 }), false);
+  assert.equal(needsMetadataBackfill({ tags: ["虚拟机"] }, { download_count: 1, archive_password: "laoquzhang.com" }), true);
+});
 
 test("单独采集受鉴权保护，支持缺失和失败游戏，并只提交指定游戏", async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "gamer520-game-crawl-"));

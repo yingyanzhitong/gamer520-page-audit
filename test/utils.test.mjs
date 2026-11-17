@@ -2,11 +2,35 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  archivePasswordFromText,
   buildListPageUrl,
   parseGameId,
   passwordFromUrl,
   selectImageUrl,
 } from "../src/utils.mjs";
+
+test("解压密码兼容旧版解压码、中文提示和完整中文密码", () => {
+  assert.equal(archivePasswordFromText("解压码156331\n夸克：https://pan.quark.cn/s/example"), "156331");
+  assert.equal(archivePasswordFromText("解压码：257125"), "257125");
+  assert.equal(archivePasswordFromText("解压密码:laoquzhang.com |"), "laoquzhang.com");
+  assert.equal(archivePasswordFromText("解压密码：switch520.com｜下载"), "switch520.com");
+  assert.equal(
+    archivePasswordFromText("解压密码-记得把后面的中文也复制进去：xxxxx520.com勿信盗卖盗链,防止被骗"),
+    "xxxxx520.com勿信盗卖盗链,防止被骗",
+  );
+  assert.equal(archivePasswordFromText("提取码：abcd\n文件密码：A08185"), null);
+});
+
+test("合集保留每个游戏对应的解压密码，同一密码不重复", () => {
+  assert.equal(
+    archivePasswordFromText("寻找女孩7/Seek Girl VII\n\n解压码128245\n百度：网盘地址\n=====\n\n飞机大战坦克\n\n解压码982648\n夸克：网盘地址"),
+    "寻找女孩7/Seek Girl VII：128245\n飞机大战坦克：982648",
+  );
+  assert.equal(
+    archivePasswordFromText("解压密码：laoquzhang.com\n解压密码：laoquzhang.com"),
+    "laoquzhang.com",
+  );
+});
 
 test("热度榜分页保留 order=hot", () => {
   const listUrl = "https://www.gamer520.com/pcplay?order=hot";

@@ -1458,6 +1458,7 @@ export class CrawlerDatabase {
           title,
           description,
           image_url,
+          archive_password,
           source_updated_at,
           last_scraped_at,
           scrape_status,
@@ -1549,6 +1550,10 @@ export class CrawlerDatabase {
         )
         .all(game.id);
       const nextDownloads = result.resource.downloads ?? [];
+      const archivePassword =
+        result.resource.archivePassword?.trim() ||
+        previous?.archive_password?.trim() ||
+        null;
       const nextTags = normalizeGameTags(
         result.page.tags ?? game.tags ?? previous?.tags,
       );
@@ -1573,7 +1578,7 @@ export class CrawlerDatabase {
           imageUrl: result.page.image,
           resourceCode: result.resource.resourceCode,
           detailPageUrl: result.resource.detailPageUrl,
-          archivePassword: result.resource.archivePassword,
+          archivePassword,
         },
         nextDownloads,
       );
@@ -1621,7 +1626,7 @@ export class CrawlerDatabase {
           result.page.image,
           result.resource.resourceCode,
           result.resource.detailPageUrl,
-          result.resource.archivePassword,
+          archivePassword,
           savedAt,
           savedAt,
           result.page.sourceUpdatedAt ?? null,

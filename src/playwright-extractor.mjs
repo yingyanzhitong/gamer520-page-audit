@@ -3,6 +3,7 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 
 import {
+  archivePasswordFromText,
   parseGameId,
   passwordFromUrl,
   selectImageUrl,
@@ -167,6 +168,13 @@ async function extractGameDescription(page) {
         .trim() || null
     );
   });
+}
+
+async function extractArchivePassword(page) {
+  const headerText = (await page.locator(".bdp-header").allInnerTexts()).join("\n");
+  return archivePasswordFromText(headerText) ?? archivePasswordFromText(
+    (await page.locator(".entry-content").allInnerTexts()).join("\n"),
+  );
 }
 
 export function composeGameDescription(description, virtualMachineDescription) {
@@ -626,7 +634,7 @@ async function extractModernDownloads(detailPage, config) {
 async function extractLegacyDownloads(detailPage) {
   const entryContent = detailPage.locator(".entry-content");
   if ((await entryContent.count()) === 0) {
-    return { downloads: [], contentText: "" };
+    return { downloads: [] };
   }
 
   const content = entryContent.nth(0);
@@ -655,7 +663,6 @@ async function extractLegacyDownloads(detailPage) {
     return {
       qrValues,
       directUrls,
-      contentText: element.textContent?.replace(/\s+/g, " ").trim() || "",
     };
   });
 
@@ -690,7 +697,6 @@ async function extractLegacyDownloads(detailPage) {
 
   return {
     downloads: [...byUrl.values()],
-    contentText: extracted.contentText,
   };
 }
 
@@ -761,6 +767,7 @@ export async function extractGame(
       await extractGameDescription(articlePage),
       articleMetadata.virtualMachineDescription,
     );
+    const articleArchivePassword = await extractArchivePassword(articlePage);
     const resourceCodeLocator = articlePage.locator("#refurl");
     const resourceCode =
       (await resourceCodeLocator.count()) > 0
@@ -790,7 +797,7 @@ export async function extractGame(
         resource: {
           resourceCode,
           detailPageUrl: null,
-          archivePassword: null,
+          archivePassword: articleArchivePassword,
           downloads: [],
         },
       };
@@ -830,11 +837,8 @@ export async function extractGame(
 
     await unlockProtectedDetail(detailPage, resourceCode, config);
 
-    const archiveHeader = detailPage.locator(".bdp-header");
-    const archiveText =
-      (await archiveHeader.count()) > 0
-        ? (await archiveHeader.textContent())?.trim()
-        : null;
+    const archivePassword =
+      (await extractArchivePassword(detailPage)) ?? articleArchivePassword;
     const modernDownloads = await extractModernDownloads(
       detailPage,
       config,
@@ -842,14 +846,10 @@ export async function extractGame(
     const legacy =
       modernDownloads.length === 0
         ? await extractLegacyDownloads(detailPage)
-        : { downloads: [], contentText: "" };
+        : { downloads: [] };
     const downloads =
       modernDownloads.length > 0 ? modernDownloads : legacy.downloads;
     const resolvedDownloads = downloads.filter((download) => download.url);
-    const passwordText = `${archiveText || ""} ${legacy.contentText}`;
-    const archivePassword =
-      passwordText.match(/解压密码\s*[：:]\s*([^\s|]+)/i)?.[1] || null;
-
     return {
       page: {
         url: articlePage.url(),

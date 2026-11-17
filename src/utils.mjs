@@ -73,6 +73,28 @@ export function passwordFromUrl(url) {
   }
 }
 
+export function archivePasswordFromText(value) {
+  const text = String(value ?? "");
+  const passwords = new Map();
+  let previousEnd = 0;
+  for (const match of text.matchAll(
+    /解压(?:密码[^\r\n：:]*[：:]|码\s*[：:]?)\s*([^\s|｜]+)/gu,
+  )) {
+    const label = text
+      .slice(previousEnd, match.index)
+      .trim()
+      .split(/\r?\n/u)
+      .at(-1);
+    previousEnd = match.index + match[0].length;
+    if (!passwords.has(match[1])) passwords.set(match[1], label);
+  }
+  if (passwords.size === 0) return null;
+  if (passwords.size === 1) return passwords.keys().next().value;
+  return [...passwords]
+    .map(([password, label]) => label ? `${label}：${password}` : password)
+    .join("\n");
+}
+
 export function selectImageUrl(candidates, baseUrl) {
   for (const candidate of candidates) {
     const value = candidate?.trim();

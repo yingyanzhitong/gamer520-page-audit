@@ -1,6 +1,8 @@
 import jsQR from "jsqr";
 import sharp from "sharp";
 
+import { archivePasswordFromText } from "./src/utils.mjs";
+
 const DEFAULT_PAGE_URL = "https://www.gamer520.com/106813.html";
 const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/138 Safari/537.36";
@@ -33,6 +35,16 @@ function plainText(html = "") {
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " "),
   ).trim();
+}
+
+function archivePasswordFromHtml(html) {
+  return archivePasswordFromText(decodeHtml(
+    html
+      .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+      .replace(/<br\b[^>]*>|<\/(?:p|div|h[1-6]|li)>/gi, "\n")
+      .replace(/<[^>]+>/g, ""),
+  ));
 }
 
 function firstText(html, pattern) {
@@ -209,7 +221,7 @@ const result = {
     resourceCode,
     ajaxLandingUrl: null,
     detailPageUrl: null,
-    archivePassword: null,
+    archivePassword: archivePasswordFromHtml(page.text),
     downloads: [],
   },
 };
@@ -262,9 +274,8 @@ if (!detail.response.ok) {
   throw new Error(`资源详情页请求失败：HTTP ${detail.response.status}`);
 }
 
-const detailText = plainText(detail.text);
 result.resource.archivePassword =
-  detailText.match(/解压密码\s*[：:]\s*([^\s|]+)/i)?.[1] || null;
+  archivePasswordFromHtml(detail.text) ?? result.resource.archivePassword;
 
 const cards = extractQrCards(detail.text, detail.response.url);
 result.resource.downloads = await Promise.all(

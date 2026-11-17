@@ -30,7 +30,11 @@ function createStatistics() {
   };
 }
 
-function needsVirtualMachineDescription(game, refreshState) {
+export function needsMetadataBackfill(game, refreshState) {
+  if (
+    refreshState.download_count > 0 &&
+    !String(refreshState.archive_password ?? "").trim()
+  ) return true;
   return (
     Array.isArray(game.tags) &&
     game.tags.includes("虚拟机") &&
@@ -502,7 +506,7 @@ export async function runCrawl({
     try {
       for (const game of queue) {
         const refreshState = database.getGameRefreshState(game.id) ?? {};
-        const metadataBackfillRequired = needsVirtualMachineDescription(
+        const metadataBackfillRequired = needsMetadataBackfill(
           game,
           refreshState,
         );

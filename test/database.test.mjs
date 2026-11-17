@@ -49,6 +49,38 @@ function result(id, title, downloadUrl) {
   };
 }
 
+test("重采未提取到解压密码时保留旧值及对应内容哈希", (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "gamer520-password-test-"));
+  const database = new CrawlerDatabase(path.join(directory, "test.sqlite"));
+  t.after(() => {
+    database.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  const timestamp = "2026-11-17T00:00:00.000Z";
+  const game = discovery(1, "密码测试", 1);
+  const detail = result(game.id, game.title, "https://pan.baidu.com/s/example");
+  detail.resource.archivePassword = "游戏甲：128245\n游戏乙：982648";
+  database.upsertDiscoveredGames([game], timestamp);
+  database.saveGameSuccess(game, detail, timestamp);
+  const original = database.queryOne("SELECT * FROM games WHERE id = ?", game.id);
+
+  for (const password of [null, undefined, "", " \n\t"]) {
+    detail.resource.archivePassword = password;
+    database.saveGameSuccess(game, detail, "2026-11-17T01:00:00.000Z");
+    const stored = database.queryOne("SELECT * FROM games WHERE id = ?", game.id);
+    assert.equal(stored.archive_password, original.archive_password);
+    assert.equal(stored.content_hash, original.content_hash);
+    assert.equal(database.getGameRefreshState(game.id).archive_password, original.archive_password);
+  }
+
+  detail.resource.archivePassword = "switch520.com";
+  database.saveGameSuccess(game, detail, "2026-11-17T02:00:00.000Z");
+  const updated = database.queryOne("SELECT * FROM games WHERE id = ?", game.id);
+  assert.equal(updated.archive_password, "switch520.com");
+  assert.notEqual(updated.content_hash, original.content_hash);
+  assert.equal(updated.last_change_type, "updated");
+});
+
 test("相同游戏 ID 覆盖详情并替换下载源", () => {
   const directory = fs.mkdtempSync(
     path.join(os.tmpdir(), "gamer520-db-test-"),
