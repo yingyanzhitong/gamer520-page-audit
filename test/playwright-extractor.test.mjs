@@ -67,6 +67,42 @@ function articleHtml(entry, passwordHtml = "") {
   `;
 }
 
+test("文章附属资源未加载完时仍可采集正文和下载源", { timeout: 30_000 }, async (t) => {
+  const config = loadConfig({ headless: true, navigationTimeoutMs: 5_000 });
+  const browser = await launchBrowser(config);
+  const context = await createCrawlerContext(browser);
+  let releaseImage;
+  let imageRequested = false;
+  const imagePending = new Promise((resolve) => { releaseImage = resolve; });
+  t.after(async () => {
+    releaseImage();
+    await browser.close();
+  });
+  await context.route("**/*", async (route) => {
+    const url = route.request().url();
+    if (url === articleUrl) {
+      await route.fulfill({
+        contentType: "text/html",
+        body: articleHtml(`<a class="go-downblank" href="${detailUrl}">立即下载</a>`)
+          + '<img src="https://static.example.com/slow-banner.png">',
+      });
+    } else if (url === "https://static.example.com/slow-banner.png") {
+      imageRequested = true;
+      await imagePending;
+      await route.abort().catch(() => {});
+    } else if (url === detailUrl) {
+      await route.fulfill({ contentType: "text/html", body: detailHtml });
+    } else {
+      await route.abort();
+    }
+  });
+
+  const result = await extractGame(context, articleUrl, config, { forceRefresh: true });
+  assert.equal(imageRequested, true);
+  assert.match(result.page.title, /万象群侠传/);
+  assert.deepEqual(result.resource.downloads.map((download) => download.url), urls);
+});
+
 test("真实浏览器兼容新版直达下载入口与旧版弹窗入口", { timeout: 60_000 }, async (t) => {
   const config = loadConfig({ headless: true, navigationTimeoutMs: 5_000 });
   const browser = await launchBrowser(config);

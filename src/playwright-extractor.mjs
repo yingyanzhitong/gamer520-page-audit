@@ -737,10 +737,6 @@ export async function extractGame(
       };
     }
 
-    await articlePage.waitForLoadState("load", {
-      timeout: config.navigationTimeoutMs,
-    });
-
     const title = (await articlePage.locator("h1").textContent())?.trim();
     const imageCandidates = await articlePage.evaluate(() => {
       const featuredImage = document.querySelector(
