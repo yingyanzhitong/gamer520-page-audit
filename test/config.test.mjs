@@ -2,6 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { loadConfig } from "../src/config.mjs";
+import { buildListPageUrl } from "../src/utils.mjs";
+
+test("采集顺序使用来源站修改时间排序并保留分页参数", () => {
+  const config = loadConfig({ crawlSort: "updated" });
+  assert.equal(config.listUrl, "https://www.gamer520.com/pcplay?order=modified");
+  assert.equal(buildListPageUrl(config.listUrl, 2), "https://www.gamer520.com/pcplay/page/2?order=modified");
+  assert.equal(loadConfig({ listUrl: config.listUrl }).crawlSort, "updated");
+  assert.equal(loadConfig({ listUrl: config.listUrl, crawlSort: "hot" }).listUrl,
+    "https://www.gamer520.com/pcplay?order=hot");
+  assert.throws(() => loadConfig({ crawlSort: "unknown" }), /CRAWL_SORT/);
+});
 
 test("采集页数最多为前 50 页", () => {
   assert.equal(loadConfig({ pageCount: 50 }).pageCount, 50);

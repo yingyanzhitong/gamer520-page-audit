@@ -407,6 +407,7 @@ test("管理界面直接展示下载源并使用闲鱼 API Key 保护同步操�
     ).then((response) => response.json());
     assert.equal(schedule.crawl.cronSchedule, "0 3 * * *");
     assert.equal(schedule.crawl.concurrency, 3);
+    assert.equal(schedule.crawl.sort, "hot");
     assert.equal(schedule.queue.length, 1);
     assert.equal(schedule.queue[0].id, "queue-1");
     assert.equal(schedule.sync.enabled, true);
@@ -1133,6 +1134,7 @@ test("管理界面直接展示下载源并使用闲鱼 API Key 保护同步操�
             cron_schedule: "30 4 * * *",
             enabled: false,
             concurrency: 5,
+            sort: "updated",
           },
           sync: {
             tasks: [
@@ -1166,6 +1168,13 @@ test("管理界面直接展示下载源并使用闲鱼 API Key 保护同步操�
     assert.equal(updatedSchedule.success, true);
     assert.equal(savedSchedule.crawlEnabled, false);
     assert.equal(savedSchedule.crawlConcurrency, 5);
+    assert.equal(savedSchedule.crawlSort, "updated");
+    const invalidCrawlSort = await fetch(`${baseUrl}/api/settings/schedule`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", "X-API-Key": "xianyu-secret" },
+      body: JSON.stringify({ crawl: { sort: "invalid" } }),
+    });
+    assert.equal(invalidCrawlSort.status, 422);
     assert.equal(savedSchedule.syncTasks.length, 2);
     assert.deepEqual(savedSchedule.syncTasks[0], {
       accountId: "account-a",

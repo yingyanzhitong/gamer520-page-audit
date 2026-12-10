@@ -164,12 +164,20 @@ export function loadConfig(overrides = {}) {
   if (
     !/(^|\.)gamer520\.com$/i.test(listUrl.hostname) ||
     !/^\/pcplay\/?$/.test(listUrl.pathname) ||
-    listUrl.searchParams.get("order") !== "hot"
+    !["hot", "modified"].includes(listUrl.searchParams.get("order"))
   ) {
     throw new Error(
-      "LIST_URL 必须是 gamer520.com/pcplay?order=hot",
+      "LIST_URL 必须是 gamer520.com/pcplay?order=hot 或 order=modified",
     );
   }
+
+  config.crawlSort = overrides.crawlSort ?? env.CRAWL_SORT ??
+    (listUrl.searchParams.get("order") === "modified" ? "updated" : "hot");
+  if (!["hot", "updated"].includes(config.crawlSort)) {
+    throw new Error("CRAWL_SORT 必须是 hot 或 updated");
+  }
+  listUrl.searchParams.set("order", config.crawlSort === "updated" ? "modified" : "hot");
+  config.listUrl = listUrl.toString();
 
   if (config.detailDelayMaxMs < config.detailDelayMinMs) {
     config.detailDelayMaxMs = config.detailDelayMinMs;
@@ -199,6 +207,7 @@ export function loadConfig(overrides = {}) {
 export function publicConfig(config) {
   return {
     listUrl: config.listUrl,
+    crawlSort: config.crawlSort,
     pageCount: config.pageCount,
     detailConcurrency: config.detailConcurrency,
     maxRetries: config.maxRetries,

@@ -337,7 +337,7 @@ export async function discoverListPage(
       timeout: config.navigationTimeoutMs,
       waitUntil: "domcontentloaded",
     });
-    if (!response?.ok()) throw responseError(response, "热度列表页");
+    if (!response?.ok()) throw responseError(response, "采集列表页");
 
     const articles = page.locator(
       "main.site-main .posts-wrapper article.category-pcplay",
@@ -385,8 +385,9 @@ export async function discoverListPage(
       )
       .map((item) => ({
         ...item,
-        hotPage: pageNumber,
-        hotRank: (pageNumber - 1) * 20 + item.hotPosition,
+        hotPage: config.crawlSort === "updated" ? null : pageNumber,
+        hotPosition: config.crawlSort === "updated" ? null : item.hotPosition,
+        hotRank: config.crawlSort === "updated" ? null : (pageNumber - 1) * 20 + item.hotPosition,
       }));
   } finally {
     await page.close().catch(() => {});

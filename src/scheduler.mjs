@@ -179,6 +179,7 @@ function settingsFromRow(row) {
     syncAccountIds: syncTasks.map((task) => task.accountId),
     syncTasks,
     crawlConcurrency: Number(row.crawl_concurrency),
+    crawlSort: row.crawl_sort ?? "hot",
     materialConcurrency: primarySyncTask.materialConcurrency,
     publishBatchSize: primarySyncTask.publishBatchSize,
     publishLimit: primarySyncTask.publishLimit,
@@ -336,6 +337,7 @@ function normalizeScheduleSettings(input) {
     cronTimezone: String(input.cronTimezone ?? "").trim(),
     crawlCronSchedule: String(input.crawlCronSchedule ?? "").trim(),
     crawlEnabled: input.crawlEnabled,
+    crawlSort: input.crawlSort ?? schedulerSettings?.crawlSort ?? "hot",
     syncCronSchedule: primarySyncTask.cronSchedule,
     syncEnabled: syncTasks.some((task) => task.enabled),
     syncMode: primarySyncTask.mode,
@@ -357,6 +359,11 @@ function normalizeScheduleSettings(input) {
       "兼容发布并行数",
     ),
   };
+  if (!["hot", "updated"].includes(normalized.crawlSort)) {
+    const error = new Error("采集顺序必须是 hot 或 updated");
+    error.statusCode = 422;
+    throw error;
+  }
   if (
     !normalized.cronTimezone ||
     normalized.cronTimezone.length > 80
@@ -421,6 +428,7 @@ function triggerCrawl(reason, options = {}) {
     control,
     overrides: {
       detailConcurrency: schedulerSettings.crawlConcurrency,
+      crawlSort: schedulerSettings.crawlSort,
     },
   })
     .catch((error) => {
@@ -802,6 +810,7 @@ function scheduleRuntime() {
     cronTimezone: schedulerSettings.cronTimezone,
     runOnStart: config.runOnStart,
     concurrency: schedulerSettings.crawlConcurrency,
+    crawlSort: schedulerSettings.crawlSort,
     nextRun: crawlJob?.nextRun()?.toISOString() ?? null,
     queue: taskQueue.list(),
     updatedAt: schedulerSettings.updatedAt,
@@ -849,6 +858,7 @@ schedulerSettings = settingsFromRow(
         Boolean,
       ),
       crawlConcurrency: config.detailConcurrency,
+      crawlSort: config.crawlSort,
       materialConcurrency: materialSyncConcurrency,
       publishBatchSize,
       publishLimit: 0,

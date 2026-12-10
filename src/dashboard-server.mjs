@@ -10,6 +10,7 @@ import {
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 
+import { crawlResultSummary, crawlResults } from "./crawl-results.mjs";
 import { cacheCoverImage } from "./cover-cache.mjs";
 import {
   ALL_SYNC_CANDIDATE_CONDITION,
@@ -904,7 +905,7 @@ function listRuns(database, requestUrl) {
   const crawlRuns = database
     .prepare("SELECT * FROM crawl_runs ORDER BY id DESC LIMIT ?")
     .all(limit)
-    .map(mapRun);
+    .map((row) => ({ ...mapRun(row), results: crawlResultSummary(database, row) }));
   const syncRuns = database
     .prepare("SELECT * FROM xianyu_sync_runs ORDER BY id DESC LIMIT ?")
     .all(limit)
@@ -1335,6 +1336,17 @@ export async function startDashboardServer(
         );
         return;
       }
+      const crawlResultsMatch = requestUrl.pathname.match(/^\/api\/runs\/crawl\/(\d+)\/results$/);
+      if (request.method === "GET" && crawlResultsMatch) {
+        const result = withDatabase(config.dbPath, (database) => {
+          const run = database.prepare("SELECT * FROM crawl_runs WHERE id = ?")
+            .get(Number(crawlResultsMatch[1]));
+          return run ? crawlResults(database, run) : null;
+        });
+        if (!result) sendError(response, 404, "没有找到采集任务");
+        else sendJson(response, 200, result);
+        return;
+      }
       if (request.method === "GET" && requestUrl.pathname === "/api/runs") {
         sendJson(
           response,
@@ -1597,6 +1609,7 @@ export async function startDashboardServer(
             active: Boolean(state.active),
             interrupted: Boolean(state.interrupted),
             concurrency: Number(state.concurrency ?? 3),
+            sort: state.crawlSort ?? "hot",
           },
           queue: (state.queue ?? []).map((task) => ({
             id: task.id,
@@ -1652,11 +1665,16 @@ export async function startDashboardServer(
           return;
         }
         const body = await readJsonBody(request);
+        if (body.crawl?.sort != null && !["hot", "updated"].includes(body.crawl.sort)) {
+          sendError(response, 422, "采集顺序必须是 hot 或 updated");
+          return;
+        }
         const saved = await handlers.updateScheduleSettings({
           cronTimezone: body.cron_timezone,
           crawlCronSchedule: body.crawl?.cron_schedule,
           crawlEnabled: body.crawl?.enabled,
           crawlConcurrency: body.crawl?.concurrency,
+          crawlSort: body.crawl?.sort,
           syncTasks: Array.isArray(body.sync?.tasks)
             ? body.sync.tasks.map((task) => ({
                 accountId: task.account_id,

@@ -5,6 +5,7 @@ import { loadConfig } from "../src/config.mjs";
 import {
   AccessBlockedError,
   createCrawlerContext,
+  discoverListPage,
   extractGame,
   launchBrowser,
 } from "../src/playwright-extractor.mjs";
@@ -17,6 +18,25 @@ const urls = [
   "https://pan.xunlei.com/s/example?pwd=pkw3",
   "https://gofile.io/d/example",
 ];
+
+test("更新时间列表保留来源顺序且不生成热度名次，热度列表仍计算名次", { timeout: 30_000 }, async (t) => {
+  const config = loadConfig({ headless: true, crawlSort: "updated", navigationTimeoutMs: 5000 });
+  const browser = await launchBrowser(config);
+  t.after(() => browser.close());
+  const context = await createCrawlerContext(browser);
+  await context.route("**/*", (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<main class="site-main"><div class="posts-wrapper">${[9, 3].map((id) => `
+      <article id="post-${id}" class="category-pcplay"><h2 class="entry-title">
+        <a rel="bookmark" href="https://www.gamer520.com/${id}.html">游戏 ${id}</a>
+      </h2></article>`).join("")}</div></main>`,
+  }));
+  const updated = await discoverListPage(context, config.listUrl, 2, config);
+  assert.deepEqual(updated.map((item) => item.id), [9, 3]);
+  assert.deepEqual(updated.map((item) => item.hotRank), [null, null]);
+  const hot = await discoverListPage(context, config.listUrl, 2, { ...config, crawlSort: "hot" });
+  assert.deepEqual(hot.map((item) => item.hotRank), [21, 22]);
+});
 
 const detailHtml = `
   <meta charset="utf-8">

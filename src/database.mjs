@@ -794,6 +794,7 @@ export class CrawlerDatabase {
     }
     const schedulerConcurrencyAdditions = [
       ["crawl_concurrency", "INTEGER NOT NULL DEFAULT 3"],
+      ["crawl_sort", "TEXT NOT NULL DEFAULT 'hot'"],
       ["material_concurrency", "INTEGER NOT NULL DEFAULT 4"],
       ["publish_batch_size", "INTEGER NOT NULL DEFAULT 20"],
       ["sync_publish_limit", "INTEGER NOT NULL DEFAULT 0"],
@@ -1364,7 +1365,7 @@ export class CrawlerDatabase {
     );
   }
 
-  upsertDiscoveredGames(games, seenAt) {
+  upsertDiscoveredGames(games, seenAt, { updateHotRanks = true } = {}) {
     const statement = this.database.prepare(`
       INSERT INTO games (
         id,
@@ -1393,9 +1394,9 @@ export class CrawlerDatabase {
           THEN COALESCE(excluded.image_url, games.image_url)
           ELSE games.image_url
         END,
-        hot_page = excluded.hot_page,
-        hot_position = excluded.hot_position,
-        hot_rank = excluded.hot_rank,
+        hot_page = CASE WHEN ? THEN excluded.hot_page ELSE games.hot_page END,
+        hot_position = CASE WHEN ? THEN excluded.hot_position ELSE games.hot_position END,
+        hot_rank = CASE WHEN ? THEN excluded.hot_rank ELSE games.hot_rank END,
         last_seen_at = excluded.last_seen_at,
         scrape_status = CASE
           WHEN games.scrape_status = 'violation' THEN 'violation'
@@ -1412,12 +1413,15 @@ export class CrawlerDatabase {
           game.title,
           JSON.stringify(normalizeGameTags(game.tags)),
           game.imageUrl,
-          game.hotPage,
-          game.hotPosition,
-          game.hotRank,
+          updateHotRanks ? game.hotPage : null,
+          updateHotRanks ? game.hotPosition : null,
+          updateHotRanks ? game.hotRank : null,
           seenAt,
           seenAt,
           seenAt,
+          Number(updateHotRanks),
+          Number(updateHotRanks),
+          Number(updateHotRanks),
         );
       }
     });
@@ -1540,7 +1544,7 @@ export class CrawlerDatabase {
   }
 
   saveGameSuccess(game, result, savedAt) {
-    transaction(this.database, () => {
+    return transaction(this.database, () => {
       const previous = this.database
         .prepare("SELECT * FROM games WHERE id = ?")
         .get(game.id);
@@ -1721,6 +1725,7 @@ export class CrawlerDatabase {
           `)
           .run(game.id, savedAt);
       }
+      return !previousHash ? "new" : contentChanged ? "updated" : "unchanged";
     });
   }
 
@@ -2008,13 +2013,14 @@ export class CrawlerDatabase {
           sync_account_ids,
           sync_tasks,
           crawl_concurrency,
+          crawl_sort,
           material_concurrency,
           publish_batch_size,
           sync_publish_limit,
           sync_sort,
           publish_concurrency,
           updated_at
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         defaults.cronTimezone,
@@ -2029,6 +2035,7 @@ export class CrawlerDatabase {
         JSON.stringify(syncTasks.map((task) => task.accountId)),
         JSON.stringify(syncTasks),
         defaults.crawlConcurrency ?? 3,
+        defaults.crawlSort ?? "hot",
         primarySyncTask?.materialConcurrency ??
           defaults.materialConcurrency ??
           4,
@@ -2060,13 +2067,14 @@ export class CrawlerDatabase {
           sync_account_ids,
           sync_tasks,
           crawl_concurrency,
+          crawl_sort,
           material_concurrency,
           publish_batch_size,
           sync_publish_limit,
           sync_sort,
           publish_concurrency,
           updated_at
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           cron_timezone = excluded.cron_timezone,
           crawl_cron_schedule = excluded.crawl_cron_schedule,
@@ -2078,6 +2086,7 @@ export class CrawlerDatabase {
           sync_account_ids = excluded.sync_account_ids,
           sync_tasks = excluded.sync_tasks,
           crawl_concurrency = excluded.crawl_concurrency,
+          crawl_sort = excluded.crawl_sort,
           material_concurrency = excluded.material_concurrency,
           publish_batch_size = excluded.publish_batch_size,
           sync_publish_limit = excluded.sync_publish_limit,
@@ -2098,6 +2107,7 @@ export class CrawlerDatabase {
         JSON.stringify(syncTasks.map((task) => task.accountId)),
         JSON.stringify(syncTasks),
         settings.crawlConcurrency ?? 3,
+        settings.crawlSort ?? "hot",
         primarySyncTask?.materialConcurrency ??
           settings.materialConcurrency ??
           4,

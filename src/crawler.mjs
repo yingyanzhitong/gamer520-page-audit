@@ -375,15 +375,18 @@ export async function runCrawl({
       await listContext.close().catch(() => {});
     }
 
-    const queue = [...discovered.values()].sort(
-      (left, right) => left.hotRank - right.hotRank,
-    );
+    const queue = [...discovered.values()];
+    if (selected || config.crawlSort === "hot") {
+      queue.sort((left, right) => left.hotRank - right.hotRank);
+    }
     statistics.discoveredCount = queue.length;
     if (!selectedGameIds || selectedSourceUrls) {
-      database.upsertDiscoveredGames(queue, startedAt);
+      database.upsertDiscoveredGames(queue, startedAt, {
+        updateHotRanks: !selected && config.crawlSort === "hot",
+      });
     }
     const rankingComplete =
-      !selected &&
+      !selected && config.crawlSort === "hot" &&
       queue.length > 0 &&
       statistics.listPagesFailed === 0 &&
       (listExhausted || statistics.listPagesSucceeded === config.pageCount);
@@ -417,7 +420,7 @@ export async function runCrawl({
     }
 
     if (queue.length === 0) {
-      throw new Error("热度列表没有发现任何有效游戏");
+      throw new Error("采集列表没有发现任何有效游戏");
     }
 
     const metadataContext = await createCrawlerContext(browser);
@@ -664,7 +667,7 @@ export async function runCrawl({
               }
               continue;
             }
-            database.saveGameSuccess(game, result, nowIso());
+            const changeType = database.saveGameSuccess(game, result, nowIso());
             statistics.detailSucceeded += 1;
             accessBlockStreak = 0;
             log("detail_succeeded", {
@@ -683,6 +686,8 @@ export async function runCrawl({
               message: `游戏 ${game.id} 详情采集成功，保存 ${result.resource.downloads.length} 个下载源`,
               details: {
                 title: result.page.title,
+                changeType,
+                sourceUrl: game.sourceUrl,
                 workerId,
                 attemptCount,
                 downloadCount: result.resource.downloads.length,

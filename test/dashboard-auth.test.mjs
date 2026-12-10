@@ -89,6 +89,10 @@ test("后台数据需要登录，闲鱼 Key 脱敏且 Gamer520 Key 明文展示"
       (await fetch(`${baseUrl}/api/dashboard`)).status,
       401,
     );
+    assert.equal(
+      (await fetch(`${baseUrl}/api/runs/crawl/1/results`)).status,
+      401,
+    );
     const wrong = await fetch(`${baseUrl}/api/auth/login`, {
       method: "POST",
       headers: { "content-type": "application/json" },

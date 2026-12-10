@@ -72,6 +72,7 @@ import {
   TableRow,
   Textarea,
 } from "@/components/ui";
+import { CrawlResultsDialog } from "@/components/CrawlResultsDialog";
 import { ApiError, api, jsonBody } from "@/lib/api";
 import {
   cn,
@@ -1544,6 +1545,7 @@ function TasksPage({ notify }) {
   const [logs, setLogs] = useState([]);
   const [saving, setSaving] = useState(false);
   const [logTask, setLogTask] = useState(null);
+  const [resultTask, setResultTask] = useState(null);
   const [controlAction, setControlAction] = useState(null);
   const [submittingTask, setSubmittingTask] = useState(null);
   const [removingTaskId, setRemovingTaskId] = useState(null);
@@ -1620,6 +1622,7 @@ function TasksPage({ notify }) {
             enabled: schedule.crawl.enabled,
             cron_schedule: schedule.crawl.cronSchedule,
             concurrency: Number(schedule.crawl.concurrency),
+            sort: schedule.crawl.sort ?? "hot",
           },
           sync: {
             tasks: (schedule.sync.tasks ?? []).map((task) => ({
@@ -1844,6 +1847,19 @@ function TasksPage({ notify }) {
                 <span className="font-data"> 0 8 * * *</span>；
                 <span className="font-data"> * 8 * * *</span> 会在 08:00–08:59 每分钟执行一次。
               </p>
+              <div className="space-y-2">
+                <Label htmlFor="crawl-sort">采集顺序</Label>
+                <Select
+                  id="crawl-sort"
+                  value={schedule?.crawl?.sort ?? "hot"}
+                  disabled={!schedule}
+                  onChange={(event) => updateSchedule(["crawl", "sort"], event.target.value)}
+                >
+                  <option value="hot">按热度（从高到低）</option>
+                  <option value="updated">按更新时间（从新到旧）</option>
+                </Select>
+                <p className="text-xs text-muted-foreground">保存后对下一次定时和手动完整采集生效。</p>
+              </div>
               <div className="space-y-2">
                 <Label>详情采集并行数</Label>
                 <Input
@@ -2217,9 +2233,18 @@ function TasksPage({ notify }) {
                     <StatusBadge status={run.status} />
                   </TableCell>
                   <TableCell>
-                    {run.taskType === "crawl"
-                      ? `${run.detailSucceeded ?? 0} 成功 / ${run.detailFailed ?? 0} 失败`
-                      : `${run.publishSuccess ?? 0} 发布 / ${run.publishFailed ?? 0} 失败`}
+                    {run.taskType === "crawl" ? (
+                      <button
+                        type="button"
+                        className="text-left text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                        onClick={() => setResultTask(run)}
+                        aria-label={`查看采集任务 #${run.id} 的处理结果`}
+                      >
+                        新增 {run.results?.added ?? 0} / 更新 {run.results?.updated ?? 0} / 失败 {run.results?.failed ?? run.detailFailed ?? 0}
+                        {run.results?.unchanged > 0 && <span className="mt-1 block text-xs text-muted-foreground">未变化 {run.results.unchanged}</span>}
+                        {run.results?.unclassified > 0 && <span className="mt-1 block text-xs text-muted-foreground">历史成功（未分类）{run.results.unclassified}</span>}
+                      </button>
+                    ) : `${run.publishSuccess ?? 0} 发布 / ${run.publishFailed ?? 0} 失败`}
                   </TableCell>
                   <TableCell>
                     {run.taskType === "crawl"
@@ -2295,6 +2320,10 @@ function TasksPage({ notify }) {
             notify("当前账号的定时自选游戏已更新，请保存定时配置");
           }
         }}
+      />
+      <CrawlResultsDialog
+        task={resultTask}
+        onOpenChange={(open) => { if (!open) setResultTask(null); }}
       />
       <TaskLogDialog
         task={logTask}

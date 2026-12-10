@@ -1,6 +1,6 @@
 # Gamer520 热度榜采集器
 
-使用 Playwright + Chromium 每天采集 Gamer520 PC PLAY 热度榜前 50 页，并将标题、游戏简介、封面、来源更新时间、下载链接、提取码及解压密码保存到 SQLite。管理后台由 React、Tailwind CSS 与 shadcn-ui 风格组件构建，分为看板、任务、商品配置、游戏数据和 API Key 管理五个模块。看板顶部固定展示总游戏数据、有效游戏数据、已同步素材库数据和已发布数据。
+使用 Playwright + Chromium 每天采集 Gamer520 PC PLAY 前 50 页，支持按热度或来源更新时间（从新到旧）排序，并将标题、游戏简介、封面、来源更新时间、下载链接、提取码及解压密码保存到 SQLite。管理后台由 React、Tailwind CSS 与 shadcn-ui 风格组件构建，分为看板、任务、商品配置、游戏数据和 API Key 管理五个模块。看板顶部固定展示总游戏数据、有效游戏数据、已同步素材库数据和已发布数据。
 
 ## Docker Compose 部署
 
@@ -12,6 +12,8 @@ docker compose logs -f crawler
 ```
 
 容器启动后默认立即执行一次，以后按 `Asia/Shanghai` 每天 03:00 执行。管理页面可修改采集和闲鱼同步的 Cron、时区与启用状态，设置写入 SQLite 并立即生效。SQLite 位于容器内 `/app/data/gamer520.sqlite`，由 `gamer520-data` 命名卷持久化。Compose 只应运行一个副本。
+
+任务页的“采集顺序”保存后对下一次定时和手动完整采集生效；更新时间采集不会覆盖已有热度排名。点击任务记录的“新增 / 更新 / 失败”可查看对应游戏标题和失败原因。分类依据本次内容变化，成功但内容未变化的记录单独列出。旧任务未记录新增/更新分类时展示“历史成功（未分类）”，未保留的明细无法追溯。
 
 管理界面默认只监听宿主机回环地址 `127.0.0.1:13520`。生产环境必须配置管理员密码和独立的会话签名密钥，登录成功后才能访问后台数据与操作接口。本机访问：
 
@@ -63,7 +65,8 @@ docker compose exec crawler npm run crawl:once
 
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `LIST_URL` | `https://www.gamer520.com/pcplay?order=hot` | 固定热度榜入口 |
+| `LIST_URL` | `https://www.gamer520.com/pcplay?order=hot` | 支持 `order=hot`（热度）或 `order=modified`（更新时间） |
+| `CRAWL_SORT` | 根据 `LIST_URL` 推断，默认 `hot` | `hot` 或 `updated`；调度任务以网页保存的采集顺序为准 |
 | `PAGE_COUNT` | `50` | 列表页数量，最大为 50 |
 | `DETAIL_CONCURRENCY` | `3` | 独立浏览器 context 并发数 |
 | `MAX_RETRIES` | `2` | 单项失败后的最大重试次数 |

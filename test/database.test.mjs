@@ -49,6 +49,53 @@ function result(id, title, downloadUrl) {
   };
 }
 
+test("本次新增、更新和未变化分类不会沿用游戏的历史变更类型", (t) => {
+  const database = new CrawlerDatabase(":memory:");
+  t.after(() => database.close());
+  const game = discovery(1, "结果分类", 1);
+  const timestamp = "2026-12-10T00:00:00.000Z";
+  const detail = result(1, game.title, "https://pan.baidu.com/s/test");
+  database.upsertDiscoveredGames([game], timestamp);
+  assert.equal(database.saveGameSuccess(game, detail, timestamp), "new");
+  assert.equal(database.saveGameSuccess(game, detail, timestamp), "unchanged");
+  detail.page.title = "更新后的标题";
+  assert.equal(database.saveGameSuccess(game, detail, timestamp), "updated");
+  assert.equal(database.saveGameSuccess(game, detail, timestamp), "unchanged");
+  assert.equal(database.queryOne("SELECT last_change_type FROM games WHERE id = 1").last_change_type, "updated");
+});
+
+test("按更新时间发现游戏保留已有热度，新游戏不生成热度排名", (t) => {
+  const database = new CrawlerDatabase(":memory:");
+  t.after(() => database.close());
+  const timestamp = "2026-12-10T00:00:00.000Z";
+  database.upsertDiscoveredGames([discovery(1, "已有游戏", 25)], timestamp);
+  database.upsertDiscoveredGames([discovery(1, "已有游戏", 1), discovery(2, "新游戏", 2)], timestamp, { updateHotRanks: false });
+  const stored = database.queryOne("SELECT hot_page, hot_position, hot_rank FROM games WHERE id = 1");
+  assert.deepEqual({ ...stored }, { hot_page: 2, hot_position: 5, hot_rank: 25 });
+  assert.equal(database.queryOne("SELECT hot_rank FROM games WHERE id = 2").hot_rank, null);
+  database.upsertDiscoveredGames([discovery(1, "已有游戏", 3)], timestamp);
+  assert.equal(database.queryOne("SELECT hot_rank FROM games WHERE id = 1").hot_rank, 3);
+});
+
+test("采集顺序默认热度且可持久化为更新时间，旧库自动迁移", (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "gamer520-crawl-sort-"));
+  const databasePath = path.join(directory, "test.sqlite");
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  let database = new CrawlerDatabase(databasePath);
+  const settings = { cronTimezone: "Asia/Shanghai", crawlCronSchedule: "0 1 * * *", crawlEnabled: true, syncTasks: [] };
+  const timestamp = "2026-12-10T00:00:00.000Z";
+  assert.equal(database.getSchedulerSettings(settings, timestamp).crawl_sort, "hot");
+  database.database.exec("ALTER TABLE scheduler_settings DROP COLUMN crawl_sort");
+  database.close();
+  database = new CrawlerDatabase(databasePath);
+  assert.equal(database.getSchedulerSettings(settings, timestamp).crawl_sort, "hot");
+  database.setSchedulerSettings({ ...settings, crawlSort: "updated" }, timestamp);
+  database.close();
+  database = new CrawlerDatabase(databasePath);
+  assert.equal(database.getSchedulerSettings(settings, timestamp).crawl_sort, "updated");
+  database.close();
+});
+
 test("重采未提取到解压密码时保留旧值及对应内容哈希", (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "gamer520-password-test-"));
   const database = new CrawlerDatabase(path.join(directory, "test.sqlite"));
