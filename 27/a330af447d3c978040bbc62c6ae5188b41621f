@@ -1,0 +1,81 @@
+public/assets/index-CPU6oP4b.js
+  s_186dae32a9c379::t_b27ac1286a477d 1,3,6,8-10,14,27,31,35,39,43-44,46,49-50
+src/config.mjs
+  s_2c90eeadc56a4d::t_c73a95548a17a5 167,170,174-181,210
+README.md
+  s_2c90eeadc56a4d::t_9fa571db4df9c9 3,16-17,68-69
+package.json
+  s_2c90eeadc56a4d::t_a793b1193e2998 3
+CHANGELOG.md
+  s_2c90eeadc56a4d::t_366f034b85af58 3-9
+test/config.test.mjs
+  s_2c90eeadc56a4d::t_b339ac1f08490d 5-15
+test/database.test.mjs
+  s_2c90eeadc56a4d::t_b339ac1f08490d 52-98
+src/scheduler.mjs
+  s_2c90eeadc56a4d::t_c73a95548a17a5 182,340,362-366,431,813,861
+test/dashboard-auth.test.mjs
+  s_2c90eeadc56a4d::t_2bbe9235d411c3 92-95
+test/dashboard.test.mjs
+  s_2c90eeadc56a4d::t_b339ac1f08490d 410,1137,1171-1177
+test/crawl-results.test.mjs
+  s_2c90eeadc56a4d::t_2bbe9235d411c3 41-44
+  s_2c90eeadc56a4d::t_d3ff818fd972c5 1-40,45-71
+src/playwright-extractor.mjs
+  s_2c90eeadc56a4d::t_c73a95548a17a5 340,388-390
+src/crawler.mjs
+  s_2c90eeadc56a4d::t_c73a95548a17a5 378,384-386,389,423,670,689-690
+  s_2c90eeadc56a4d::t_99eeefea6a9711 379-381
+test/playwright-extractor.test.mjs
+  s_2c90eeadc56a4d::t_d3ff818fd972c5 8,21-39
+public/index.html
+  s_186dae32a9c379::t_b27ac1286a477d 15
+  s_2c90eeadc56a4d::t_356d80014df9d0 16
+src/database.mjs
+  s_2c90eeadc56a4d::t_c73a95548a17a5 797,1368,1397-1399,1416-1418,1422-1424,1547,1728,2016,2023,2038,2070,2077,2089,2110
+frontend/src/App.jsx
+  s_2c90eeadc56a4d::t_4527da8732b39a 1548,1625,1851-1863,2236-2247,2323-2326
+  s_2c90eeadc56a4d::t_9fa571db4df9c9 75
+frontend/src/components/CrawlResultsDialog.jsx
+  s_2c90eeadc56a4d::t_d4efb66a0137b9 1-88
+src/dashboard-server.mjs
+  s_2c90eeadc56a4d::t_4527da8732b39a 13,908,1339-1347
+  s_2c90eeadc56a4d::t_c73a95548a17a5 1612,1668-1671,1677
+  s_2c90eeadc56a4d::t_af8198e21a0ec0 1348-1349
+public/assets/index-TWWo-40p.css
+  s_2c90eeadc56a4d::t_356d80014df9d0 1
+src/crawl-results.mjs
+  s_2c90eeadc56a4d::t_1085855a49ca4d 1-9,13-30,32-35,38-42,44-56,58-70
+  s_2c90eeadc56a4d::t_c78a95a24dbf68 10-12,31,36-37,43,57
+package-lock.json
+  s_2c90eeadc56a4d::t_05a2c28a540ab8 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "27a330af447d3c978040bbc62c6ae5188b41621f",
+  "prompts": {},
+  "logical_commit_id": "27a330af447d3c978040bbc62c6ae5188b41621f",
+  "sessions": {
+    "s_186dae32a9c379": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ebf-2e8d-7702-8d52-92047f8af270",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "masongzhi <angel001ma@gmail.com>",
+      "total_additions": 51,
+      "total_deletions": 1
+    },
+    "s_2c90eeadc56a4d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25eb9-a067-75b1-9b0e-2d21e50d1a89",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "masongzhi <angel001ma@gmail.com>",
+      "total_additions": 554,
+      "total_deletions": 41
+    }
+  }
+}
