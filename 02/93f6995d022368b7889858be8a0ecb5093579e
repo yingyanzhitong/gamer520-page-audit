@@ -1,0 +1,32 @@
+package.json
+  s_186dae32a9c379::t_c331d81a1ac6a2 3
+test/playwright-extractor.test.mjs
+  s_186dae32a9c379::t_0782715d337e91 70-105
+CHANGELOG.md
+  s_186dae32a9c379::t_c331d81a1ac6a2 3-7
+package-lock.json
+  s_186dae32a9c379::t_1a535c45d0ced0 3,9
+public/assets/index-iRrDNpNh.js
+  s_186dae32a9c379::t_30975603a7f701 49
+public/index.html
+  s_186dae32a9c379::t_b42ce890cefcf1 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0293f6995d022368b7889858be8a0ecb5093579e",
+  "prompts": {},
+  "logical_commit_id": "0293f6995d022368b7889858be8a0ecb5093579e",
+  "sessions": {
+    "s_186dae32a9c379": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ebf-2e8d-7702-8d52-92047f8af270",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "masongzhi <angel001ma@gmail.com>",
+      "total_additions": 42,
+      "total_deletions": 5
+    }
+  }
+}
