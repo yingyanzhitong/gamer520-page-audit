@@ -253,6 +253,8 @@ export class XianyuClient {
   async refreshAccountItems(accountId, { signal = null } = {}) {
     const payload = await this.request("/api/v1/items/get-all-from-account", {
       method: "POST",
+      // 服务端逐页拉取整个账号的商品，单次请求可能持续数十秒。
+      timeoutMs: Math.max(this.timeoutMs, 120_000),
       body: {
         cookie_id: accountId,
         page_size: 20,

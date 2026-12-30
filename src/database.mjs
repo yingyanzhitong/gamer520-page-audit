@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   DEFAULT_XIANYU_TEMPLATES,
   normalizeXianyuTemplates,
+  shortenedXianyuTitle,
 } from "./xianyu-templates.mjs";
 
 function transaction(database, callback) {
@@ -2342,6 +2343,11 @@ export class CrawlerDatabase {
               imageTemplate: settings.image_template,
               publishOptions: settings.publish_options,
               copyVersion: 4,
+              // 未缩短时省略此字段，沿用旧素材哈希。
+              shortenedTitle: shortenedXianyuTitle(
+                { ...row, downloads },
+                settings.title_template,
+              ),
             }),
           )
           .digest("hex");

@@ -72,6 +72,7 @@ import {
   TableRow,
   Textarea,
 } from "@/components/ui";
+import { limitXianyuTitle } from "../../src/xianyu-templates.mjs";
 import { CrawlResultsDialog } from "@/components/CrawlResultsDialog";
 import { ApiError, api, jsonBody } from "@/lib/api";
 import {
@@ -2508,7 +2509,7 @@ function ProductConfigPage({ notify }) {
         (_match, key) => values[key] ?? `{${key}}`,
       );
     return {
-      title: render(settings.titleTemplate),
+      title: limitXianyuTitle(render(settings.titleTemplate)),
       description: render(settings.descriptionTemplate),
       image: render(settings.imageTemplate),
     };

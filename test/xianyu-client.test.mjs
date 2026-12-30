@@ -320,3 +320,14 @@ test("外部终止信号会取消正在进行的闲鱼请求", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("全量刷新账号商品允许跨过 30 秒，普通接口仍使用原超时", async (t) => {
+  const timeout = t.mock.method(AbortSignal, "timeout");
+  t.mock.method(globalThis, "fetch", async (url) => Response.json(
+    url.endsWith("/cookies/options") ? [] : { items: [{ item_id: "1" }] },
+  ));
+  const client = new XianyuClient({ baseUrl: "https://xianyu.example", apiKey: "test" });
+  await client.listAccounts();
+  await client.refreshAccountItems("account-a");
+  assert.deepEqual(timeout.mock.calls.map((call) => call.arguments[0]), [30_000, 120_000]);
+});

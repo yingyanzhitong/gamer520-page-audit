@@ -154,12 +154,29 @@ function renderTemplate(template, values) {
   );
 }
 
+export function limitXianyuTitle(value) {
+  const title = value.trim();
+  const chars = Array.from(title);
+  if (chars.length <= 30) return title;
+
+  // 优先保留完整的游戏名和标签，避免截到版本号中间。
+  const prefix = chars.slice(0, 30).join("");
+  const separator = prefix.lastIndexOf("|");
+  return (chars[30] !== "|" && separator > 0
+    ? prefix.slice(0, separator)
+    : prefix).trimEnd();
+}
+
+export function shortenedXianyuTitle(game, titleTemplate) {
+  const original = renderTemplate(titleTemplate, templateValues(game)).trim();
+  const title = limitXianyuTitle(original);
+  return title === original ? undefined : title;
+}
+
 export function renderXianyuListing(game, templates = {}) {
   const normalized = validateXianyuTemplates(templates);
   const values = templateValues(game);
-  const title = renderTemplate(normalized.titleTemplate, values)
-    .trim()
-    .slice(0, 200);
+  const title = limitXianyuTitle(renderTemplate(normalized.titleTemplate, values));
   const description = renderTemplate(
     normalized.descriptionTemplate,
     values,

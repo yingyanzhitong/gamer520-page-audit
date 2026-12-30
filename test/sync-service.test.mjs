@@ -2378,3 +2378,43 @@ test("鱼小铺账号将库存、规格和 SKU 写入独立素材", async () => 
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("重新同步时先更新旧版超长标题素材，复用原编号且只发布一次", async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "gamer520-title-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const databasePath = path.join(directory, "test.sqlite");
+  const database = new CrawlerDatabase(databasePath);
+  const timestamp = "2026-12-30T11:00:00.000Z";
+  const title = "转运军团 Slotbound|官方中文|Build.27477013+全DLC|解压即撸|";
+  const discovered = game(125959, undefined, title);
+  try {
+    database.upsertDiscoveredGames([discovered], timestamp);
+    database.saveGameSuccess(discovered, result(125959, undefined, undefined, title), timestamp);
+    database.upsertDiscoveredGames([game(72)], timestamp);
+    database.saveGameSuccess(game(72), result(72), timestamp);
+    database.setXianyuAccountId("account-a", timestamp);
+    // 短标题仍匹配 2.0.59 已同步的素材，不会触发批量重传。
+    const unchanged = database.listSyncCandidates("account-a", 20).find((item) => item.id === 72);
+    assert.equal(unchanged.sync_content_hash, "0385e0791cb2f6047025761219f2940aad137edc8de393a38a51fd382532b184");
+  } finally {
+    database.close();
+  }
+
+  const client = new FakeXianyuClient();
+  client.materials.set("account-a:125959", {
+    materialId: 42,
+    // 2.0.59 对上述测试数据生成的素材哈希。
+    contentHash: "15dfd8bbc3a444c64a1f94361be1b9a31b61a2909b08c4b9e21dda7715a0f6e4",
+    title: "【秒发】" + title,
+  });
+  const service = new XianyuSyncService(config(databasePath), client);
+  const options = { trigger: "manual-selected", gameIds: [125959], mode: "all" };
+  const sync = await service.run(options);
+  assert.equal(sync.publishSuccess, 1);
+  assert.equal(client.upsertCalls.length, 1);
+  assert.equal(client.upsertCalls[0][0].title, "【秒发】转运军团 Slotbound|官方中文");
+  assert.deepEqual(client.publishCalls[0].materialIds, [42]);
+  await service.run(options);
+  assert.equal(client.publishCalls.length, 1);
+  assert.equal(client.upsertCalls.length, 1);
+});

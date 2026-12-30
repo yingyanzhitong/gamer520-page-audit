@@ -68,3 +68,19 @@ test("未知占位符和无效图片地址会被拒绝", () => {
     /图片模板渲染结果不是有效 URL/u,
   );
 });
+
+test("闲鱼标题按模板渲染后的 30 字限制处理，保留完整标签和 Unicode 字符", () => {
+  const title = "转运军团 Slotbound|官方中文|Build.27477013+全DLC|解压即撸|";
+  const listing = renderXianyuListing({ ...game, title }, {
+    descriptionTemplate: "{title}",
+  });
+  assert.equal(listing.title, "【秒发】转运军团 Slotbound|官方中文");
+  assert.equal(listing.description, title);
+
+  const exact = "游".repeat(25) + "🎮";
+  assert.equal(renderXianyuListing({ ...game, title: exact }).title, "【秒发】" + exact);
+  assert.equal(
+    renderXianyuListing({ ...game, title: exact + "版" }, { titleTemplate: "自定义版{title}" }).title,
+    "自定义版" + exact,
+  );
+});
